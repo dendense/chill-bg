@@ -2,21 +2,22 @@
 /*
  * Writes src/playlist.json from a public YouTube playlist.
  *
- *   node scripts/fetch-playlist.mjs [playlistId]
+ *   node scripts/fetch-playlist.mjs [playlistId]   (default: the one in src/playlist.json)
  *   node scripts/fetch-playlist.mjs --html saved-page.html   (first 100 only, offline)
  *
  * The IFrame API only loads the first 200 videos of a playlist, so the page
  * shuffles its own list instead. Run this again after adding songs.
  * Reads the public playlist page and its "load more" continuations; no API key.
  */
-import { readFileSync, writeFileSync } from "node:fs"
+import { existsSync, readFileSync, writeFileSync } from "node:fs"
 import { fileURLToPath } from "node:url"
 
 const args = process.argv.slice(2)
 const htmlAt = args.indexOf("--html")
 const HTML = htmlAt >= 0 ? args.splice(htmlAt, 2)[1] : null
-const LIST = args[0] ?? "PLV6oQHOzWjQZTG_vwJ2kwAEY8OPDbU8C8"
 const OUT = fileURLToPath(new URL("../src/playlist.json", import.meta.url))
+// refresh the playlist already in use unless told otherwise
+const LIST = args[0] ?? (existsSync(OUT) ? JSON.parse(readFileSync(OUT, "utf8")).id : "PLV6oQHOzWjQZTG_vwJ2kwAEY8OPDbU8C8")
 const UA = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130 Safari/537.36"
 
 function walk(o, fn) {
@@ -89,13 +90,25 @@ function tokens(json) {
   return t
 }
 
+/* a private, deleted or mistyped list: say so plainly and write nothing */
+function fail(why) {
+  console.error(`\nCould not read playlist ${LIST}: ${why}`)
+  console.error("Check that the link is right and the playlist is Public or Unlisted (not Private).")
+  process.exit(2)
+}
+
 const page = HTML
   ? readFileSync(HTML, "utf8")
-  : await fetch(`https://www.youtube.com/playlist?list=${LIST}&hl=en`, {
-      headers: { "User-Agent": UA, "Accept-Language": "en" },
-    }).then((r) => r.text())
+  : await fetch(`https://www.youtube.com/playlist?list=${encodeURIComponent(LIST)}&hl=en`, {
+      // SOCS skips the cookie-consent page YouTube shows in some regions
+      headers: { "User-Agent": UA, "Accept-Language": "en", Cookie: "SOCS=CAI" },
+    })
+      .then((r) => r.text())
+      .catch((e) => fail(`network error (${e.cause?.code ?? e.message})`))
 
-const initial = JSON.parse(page.match(/var ytInitialData = (\{.*?\});<\/script>/s)[1])
+const found = page.match(/var ytInitialData = (\{.*?\});<\/script>/s)
+if (!found) fail("YouTube did not return a playlist page")
+const initial = JSON.parse(found[1])
 const key = page.match(/"INNERTUBE_API_KEY":"([^"]+)"/)?.[1]
 const clientVersion = page.match(/"INNERTUBE_CLIENT_VERSION":"([^"]+)"/)?.[1]
 let title = ""
@@ -122,6 +135,8 @@ while (queue.length) {
   if (added) queue = tokens(res).filter((t) => !used.has(t))
   process.stdout.write(`\r${tracks.length} tracks`)
 }
+
+if (!tracks.length) fail("it has no videos, or it is private")
 
 const data = {
   id: LIST,

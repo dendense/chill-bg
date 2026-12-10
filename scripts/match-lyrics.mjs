@@ -62,8 +62,10 @@ async function get(url) {
     await sleep(GAP)
     try {
       const r = await fetch(url, { headers: HEADERS })
-      if (r.status === 404) return null
       if (r.ok) return await r.json()
+      // 404 = nothing there; other 4xx (LRCLIB answers 400 to odd titles or
+      // hour-long videos) won't change on a retry either: treat as no match
+      if (r.status >= 400 && r.status < 500 && r.status !== 429) return null
       if (r.status === 429) {
         const wait = Number(r.headers.get("retry-after")) || 30
         process.stdout.write(`\n  rate limited, waiting ${wait}s\n`)

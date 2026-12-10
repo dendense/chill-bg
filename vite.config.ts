@@ -10,6 +10,8 @@ export default defineConfig({
   resolve: {
     alias: { "@": path.resolve(import.meta.dirname, "src") },
   },
+  // three.js is one lazy chunk of ~530 kB on purpose (loaded after the page is up)
+  build: { chunkSizeWarningLimit: 600 },
   server: {
     port: 5181,
     // the lyric matcher rewrites this file as it runs; don't reload the page each time

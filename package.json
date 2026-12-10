@@ -1,17 +1,25 @@
 {
   "name": "chill-bg",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "description": "A still desktop background: a large clock and the lyric of the song playing, on bone white. Built with Dens-UI.",
   "license": "MIT",
+  "engines": {
+    "node": ">=20.19"
+  },
   "scripts": {
+    "setup": "node scripts/cli.mjs setup",
+    "playlist": "node scripts/cli.mjs playlist",
+    "refresh": "node scripts/cli.mjs refresh",
+    "start": "node scripts/cli.mjs start",
+    "autostart": "node scripts/cli.mjs autostart",
+    "lyrics": "node scripts/match-lyrics.mjs",
+    "fetch-playlist": "node scripts/fetch-playlist.mjs",
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "typecheck": "tsc -b",
-    "playlist": "node scripts/fetch-playlist.mjs",
-    "lyrics": "node scripts/match-lyrics.mjs"
+    "typecheck": "tsc -b"
   },
   "dependencies": {
     "class-variance-authority": "^0.7.1",
