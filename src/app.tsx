@@ -1,5 +1,5 @@
 import * as React from "react"
-import { ListMusicIcon, MoonIcon } from "lucide-react"
+import { ImageIcon, ImageOffIcon, ListMusicIcon, MoonIcon, SlidersHorizontalIcon } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Switch } from "@/components/ui/switch"
@@ -7,6 +7,7 @@ import { MusicPlayer, useMusicPlayer } from "@/components/ui/music-player"
 import { YouTubePlayerProvider } from "@/player/youtube-player"
 import { estimateBeat } from "./beat"
 import { Clock } from "./clock"
+import { LayoutEditor, useLayout } from "./layout-editor"
 import { Lyric, useLyrics } from "./lyric"
 import { nudge, offsetFor } from "./lyrics.js"
 import { PLAYLIST } from "./playlist"
@@ -19,6 +20,17 @@ const first = firstId ? PLAYLIST.tracks.findIndex((t) => t.id === firstId) : -1
 
 // three.js is most of the weight; load it after the clock and lyric are up
 const GlyphMatrix = React.lazy(() => import("./glyph-matrix").then((m) => ({ default: m.GlyphMatrix })))
+
+/* if the field fails anyway, drop it and keep the wall */
+class Quiet extends React.Component<{ children: React.ReactNode }, { failed: boolean }> {
+  state = { failed: false }
+  static getDerivedStateFromError() {
+    return { failed: true }
+  }
+  render() {
+    return this.state.failed ? null : this.props.children
+  }
+}
 
 const THEME_KEY = "chill-bg:theme"
 
@@ -50,6 +62,19 @@ function useBeat(videoId?: string) {
   }, [videoId, lyrics])
 }
 
+/* a background picked from disk: kept as an object URL in memory only, so it
+   never leaves the machine and is gone after a reload */
+function useBackdrop() {
+  const [url, setUrl] = React.useState<string | null>(null)
+  const set = React.useCallback((file: File | null) => {
+    setUrl((old) => {
+      if (old) URL.revokeObjectURL(old)
+      return file ? URL.createObjectURL(file) : null
+    })
+  }, [])
+  return [url, set] as const
+}
+
 export function App() {
   return (
     <YouTubePlayerProvider tracks={PLAYLIST.tracks} first={first}>
@@ -69,6 +94,14 @@ function Wall() {
   const darkRef = React.useRef(dark)
   darkRef.current = dark
   const grid = useBeat(p.track?.id)
+  const [backdrop, setBackdrop] = useBackdrop()
+  const fileInput = React.useRef<HTMLInputElement>(null)
+  const { layout, setLayout, reset } = useLayout()
+  const [editing, setEditing] = React.useState(false)
+  const editButton = React.useRef<HTMLButtonElement>(null)
+  const closeEditor = React.useCallback(() => setEditing(false), [])
+  const editingRef = React.useRef(editing)
+  editingRef.current = editing
 
   const latest = React.useRef(p)
   latest.current = p
@@ -102,6 +135,7 @@ function Wall() {
       else if (e.key === "ArrowLeft") now.prev()
       else if (e.key === "l" || e.key === "L") setListOpen(true)
       else if (e.key === "d" || e.key === "D") setDark(!darkRef.current)
+      else if (e.key === "e" || e.key === "E") setEditing((o) => !o)
       else if ((e.key === "[" || e.key === "]") && now.track?.id) {
         const value = nudge(now.track.id, e.key === "]" ? 0.25 : -0.25)
         setHint(`歌詞のずれ ${value >= 0 ? "+" : ""}${value.toFixed(2)} 秒`)
@@ -131,20 +165,25 @@ function Wall() {
   }, [])
 
   const prompt: [string, string] | null =
-    !started && blocked ? ["クリックで再生", "Space 再生・停止　← → 前後の曲　L プレイリスト　D ダーク"] : null
+    !started && blocked ? ["クリックで再生", "Space 再生・停止　← → 前後の曲　L プレイリスト　D ダーク　E レイアウト"] : null
 
   return (
     <>
-      <React.Suspense fallback={null}>
-        <GlyphMatrix time={p.time} playing={p.playing} grid={grid} dark={dark} />
-      </React.Suspense>
+      {backdrop && <div key={backdrop} className="backdrop" style={{ backgroundImage: `url("${backdrop}")` }} />}
+      <Quiet>
+        <React.Suspense fallback={null}>
+          <GlyphMatrix time={p.time} playing={p.playing} grid={grid} dark={dark} />
+        </React.Suspense>
+      </Quiet>
       <main
         className="wall"
         onPointerDown={(e) => {
           // the first click on the wall starts the music; controls handle themselves
+          if (editingRef.current) return
           if (!started && !(e.target as Element).closest("button, [role='slider'], [data-slot='music-player']")) p.play()
         }}
         onDoubleClick={(e) => {
+          if (editingRef.current) return
           if ((e.target as Element).closest("button, [data-slot='music-player'], [role='dialog']")) return
           if (document.fullscreenElement) document.exitFullscreen()
           else document.documentElement.requestFullscreen?.()
@@ -159,6 +198,39 @@ function Wall() {
               <span className="sr-only">ダークモード</span>
               <Switch tone="ink" checked={dark} onCheckedChange={setDark} />
             </label>
+            <div className="ml-auto flex items-center gap-1.5">
+              <input
+                ref={fileInput}
+                type="file"
+                accept="image/*"
+                hidden
+                onChange={(e) => {
+                  const file = e.target.files?.[0]
+                  if (file) setBackdrop(file)
+                  e.target.value = ""
+                }}
+              />
+              {backdrop && (
+                <Button variant="ghost" size="icon-sm" aria-label="背景を外す" title="背景を外す" onClick={() => setBackdrop(null)}>
+                  <ImageOffIcon />
+                </Button>
+              )}
+              <Button variant="ghost" size="icon-sm" aria-label="背景の画像を選ぶ" title="背景の画像を選ぶ" onClick={() => fileInput.current?.click()}>
+                <ImageIcon />
+              </Button>
+              <Button
+                ref={editButton}
+                variant={editing ? "ink" : "ghost"}
+                size="icon-sm"
+                aria-label="レイアウトを編集"
+                title="レイアウトを編集 (E)"
+                aria-expanded={editing}
+                aria-controls="layout-editor"
+                onClick={() => setEditing((o) => !o)}
+              >
+                <SlidersHorizontalIcon />
+              </Button>
+            </div>
             <Button
               ref={listButton}
               variant="outline"
@@ -176,6 +248,7 @@ function Wall() {
           <MusicPlayer variant="mini" className="deck-controls" />
         </div>
       </main>
+      <LayoutEditor open={editing} onClose={closeEditor} layout={layout} setLayout={setLayout} reset={reset} returnFocus={editButton} />
       <PlaylistPanel open={listOpen} onClose={() => setListOpen(false)} title={PLAYLIST.title} returnFocus={listButton} />
     </>
   )

@@ -3,6 +3,8 @@
 A still desktop background: a large clock and the lyric of the song that is playing, on bone white. A public YouTube playlist plays on shuffle, and the lyric follows the song line by line.
 
 - Bone white `#EEEBE3` and dope black `#0F0F0E`, nothing else. Dark mode swaps them
+- Your own background: pick an image and it fills the wall. It stays in the browser's memory (never uploaded) and is gone after a reload
+- Resize and move the clock and the date; the layout is remembered
 - A glyph matrix behind it all: a dot field (three.js shader) that breathes on the beat of the song
 - Type: [LINE Seed JP](https://fonts.google.com/specimen/LINE+Seed+JP) for the clock, Japanese and Latin alike
 - Synced lyrics from [LRCLIB](https://lrclib.net)
@@ -21,7 +23,7 @@ Open `http://localhost:5181`. Browsers block sound until you interact, so the fi
 
 To use it as a wallpaper, point a web-wallpaper app at https://dendense.github.io/chill-bg/, the built page or the dev URL. Plash on macOS and Lively Wallpaper on Windows both work.
 
-The プレイリスト button above the video and the Dens-UI mini player under it (cover, title, scrubber, previous / play-pause / next) fade out while music plays and the cursor rests, and come back when you move the mouse or tab to them. The playlist panel lists every song with search and a 歌詞あり filter for songs with synced lyrics; picking one plays it now.
+The buttons above the video (dark mode, background image, layout, プレイリスト) and the Dens-UI mini player under it (cover, title, scrubber, previous / play-pause / next) fade out whenever the cursor rests, and come back when you move the mouse or tab to them. The playlist panel lists every song with search and a 歌詞あり filter for songs with synced lyrics; picking one plays it now.
 
 | Input | Does |
 | --- | --- |
@@ -30,6 +32,7 @@ The プレイリスト button above the video and the Dens-UI mini player under 
 | `←` / `→` | Previous song (or the start of this one after 3 s) / next song |
 | `L` | Open the playlist (`Esc` closes it) |
 | `D` | Dark mode on/off (also the switch above the video; the choice is remembered) |
+| `E` | Edit the layout: size sliders for the clock and the date, drag either to move it, 元に戻す resets |
 | `[` / `]` | Shift this song's lyrics 0.25 s earlier / later (remembered in this browser) |
 | Double-click | Full screen |
 | `?v=<videoId>` | Start with that song |
@@ -94,6 +97,7 @@ The components are copied from Dens-UI as source (its shadcn-style ownership mod
 | `src/app.tsx` | The wall: clock, lyric, deck (playlist button, video, player), keys, idle fade |
 | `src/clock.tsx` | The clock and date |
 | `src/lyric.tsx` | The lyric view: sync to the playhead, title card, fit-to-space |
+| `src/layout-editor.tsx` | The layout panel: clock and date size, drag to move, saved in localStorage |
 | `src/beat.ts` | Tempo and beat phase from lyric timestamps |
 | `src/glyph-matrix.tsx` | The breathing dot field (three.js) |
 | `src/playlist-panel.tsx` | The playlist panel: search, 歌詞あり filter, `MusicPlaylist` |

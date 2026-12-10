@@ -153,9 +153,12 @@ body.idle {
   align-items: flex-start;
   gap: clamp(10px, 1.4vw, 28px);
 }
+/* --clock-* and --date-* come from the layout editor (layout-editor.tsx):
+   x and y in viewport units, s a size multiplier */
 .time {
+  translate: calc(var(--clock-x, 0) * 1vw) calc(var(--clock-y, 0) * 1vh);
   font-weight: 800;
-  font-size: clamp(6.5rem, 22vw, 30rem);
+  font-size: calc(clamp(6.5rem, 22vw, 30rem) * var(--clock-s, 1));
   line-height: 1;
   letter-spacing: -0.04em;
   font-variant-numeric: tabular-nums;
@@ -171,8 +174,9 @@ body.idle {
 .side {
   display: grid;
   align-content: start;
+  translate: calc(var(--date-x, 0) * 1vw) calc(var(--date-y, 0) * 1vh);
   gap: clamp(6px, 0.6vw, 12px);
-  font-size: clamp(0.95rem, 1.45vw, 1.75rem);
+  font-size: calc(clamp(0.95rem, 1.45vw, 1.75rem) * var(--date-s, 1));
   line-height: 1.2;
 }
 .secs {
@@ -266,9 +270,58 @@ body.idle {
 .deck [data-slot="music-player"] [aria-label="Previous track"] {
   display: inline-flex;
 }
-/* the wallpaper stays quiet: controls fade while music plays and the cursor rests */
-body.idle.playing .deck-controls:not(:focus-within) {
+/* the wallpaper stays quiet: every control fades when the cursor rests,
+   and comes back on the next move or when a key brings focus to it */
+.auto-hide {
+  transition-property: opacity, translate, visibility;
+  transition-duration: 600ms;
+  transition-timing-function: var(--ease-out);
+}
+/* (only keyboard focus holds them: a button clicked with the mouse keeps focus
+   but should still let the wall go quiet) */
+body.idle .deck-controls:not(:has(:focus-visible)),
+body.idle .auto-hide:not(:has(:focus-visible)) {
   opacity: 0;
+}
+
+/* layout editing: the clock and the date show their handles and follow drags */
+body.editing .time,
+body.editing .side {
+  outline: 1.5px dashed color-mix(in oklab, var(--foreground) 40%, transparent);
+  outline-offset: 10px;
+  border-radius: 6px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+body.editing .time[data-dragging],
+body.editing .side[data-dragging] {
+  cursor: grabbing;
+  outline-color: var(--foreground);
+}
+
+/* ---------- uploaded background ---------- */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  background-size: cover;
+  background-position: center;
+  animation: backdrop-in 700ms var(--ease-out) both;
+}
+/* a veil of the ground colour keeps the clock and lyric readable on any photo */
+.backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: color-mix(in oklab, var(--background) 30%, transparent);
+  transition: background-color 500ms var(--ease-out);
+}
+@keyframes backdrop-in {
+  from {
+    opacity: 0;
+  }
 }
 
 @media (max-width: 760px) {
@@ -282,14 +335,14 @@ body.idle.playing .deck-controls:not(:focus-within) {
     gap: 20px;
   }
   .time {
-    font-size: 25vw;
+    font-size: calc(25vw * var(--clock-s, 1));
   }
   .side {
     grid-auto-flow: column;
     justify-content: start;
     align-items: baseline;
     gap: 14px;
-    font-size: 1rem;
+    font-size: calc(1rem * var(--date-s, 1));
   }
   .secs {
     margin-top: 0;

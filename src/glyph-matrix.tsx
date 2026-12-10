@@ -85,7 +85,13 @@ export function GlyphMatrix({
 
   React.useEffect(() => {
     const el = host.current!
-    const renderer = new WebGLRenderer({ alpha: true, antialias: false, powerPreference: "low-power" })
+    let renderer: WebGLRenderer
+    try {
+      renderer = new WebGLRenderer({ alpha: true, antialias: false, powerPreference: "low-power" })
+    } catch {
+      // no WebGL (old GPU, blocked, headless): the wall works without the field
+      return
+    }
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2))
     renderer.setClearColor(0x000000, 0)
     el.appendChild(renderer.domElement)
