@@ -10,67 +10,9 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=LINE+Seed+JP:wght@400;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./src/style.css" />
 </head>
 <body>
-  <main class="wall">
-    <div class="clock">
-      <time class="time" id="time"></time>
-      <div class="side">
-        <span class="secs" id="secs" aria-hidden="true"></span>
-        <span class="date" id="date"></span>
-      </div>
-    </div>
-
-    <section class="lyric" id="lyric" aria-live="polite">
-      <p class="line" id="line"></p>
-      <p class="next" id="next"></p>
-    </section>
-
-    <div class="deck">
-      <div class="controls" role="group" aria-label="再生コントロール">
-        <button class="key" id="prev" type="button" aria-label="前の曲" title="前の曲 (←)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="6" width="2.4" height="12" rx="0.6"/><path d="M19 6.6v10.8a.8.8 0 0 1-1.2.7L9.6 12.7a.8.8 0 0 1 0-1.4l8.2-5.4a.8.8 0 0 1 1.2.7Z"/></svg>
-        </button>
-        <button class="key key-main" id="play" type="button" aria-label="再生" title="再生・一時停止 (Space)">
-          <svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.7v12.6a.9.9 0 0 0 1.4.8l9.6-6.3a.9.9 0 0 0 0-1.6L9.4 4.9a.9.9 0 0 0-1.4.8Z"/></svg>
-          <svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5.5" width="3.8" height="13" rx="0.8"/><rect x="13.7" y="5.5" width="3.8" height="13" rx="0.8"/></svg>
-        </button>
-        <button class="key" id="next" type="button" aria-label="次の曲" title="次の曲 (→)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="16.6" y="6" width="2.4" height="12" rx="0.6"/><path d="M5 6.6v10.8a.8.8 0 0 0 1.2.7l8.2-5.4a.8.8 0 0 0 0-1.4L6.2 5.9a.8.8 0 0 0-1.2.7Z"/></svg>
-        </button>
-        <button class="list-toggle" id="open-list" type="button" aria-haspopup="dialog" title="プレイリスト (L)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="2.2" rx="1.1"/><rect x="4" y="10.9" width="16" height="2.2" rx="1.1"/><rect x="4" y="15.8" width="10" height="2.2" rx="1.1"/></svg>
-          <span>プレイリスト</span>
-        </button>
-      </div>
-
-      <!-- YouTube's terms want the player visible and at least 200 × 200 px; it never hides. -->
-      <section class="video" aria-label="Video">
-        <div id="player"></div>
-      </section>
-    </div>
-  </main>
-
-  <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
-    <header class="sheet-head">
-      <div>
-        <h2 id="sheet-title"></h2>
-        <p class="sheet-count" id="sheet-count"></p>
-      </div>
-      <button class="close" id="close-list" type="button" aria-label="閉じる" title="閉じる (Esc)">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
-      </button>
-    </header>
-    <label class="search">
-      <span class="visually-hidden">曲名・アーティストで検索</span>
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6" fill="none" stroke="currentColor" stroke-width="2"/><path d="m15 15 4.5 4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
-      <input id="search" type="search" placeholder="曲名・アーティストで検索" autocomplete="off" spellcheck="false" />
-    </label>
-    <ol class="tracks" id="tracks"></ol>
-    <p class="empty" id="empty" hidden>見つかりませんでした。別の言葉で検索してください。</p>
-  </dialog>
-
-  <script type="module" src="./src/main.js"></script>
+  <div id="root"></div>
+  <script type="module" src="./src/main.tsx"></script>
 </body>
 </html>

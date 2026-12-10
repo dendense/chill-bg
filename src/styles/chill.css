@@ -1,0 +1,257 @@
+@import "tailwindcss";
+@import "./dens-ui.css";
+
+/* ==========================================================================
+   chill-bg on Dens-UI
+   The components and their shapes come from Dens-UI; the palette is this
+   page's own: bone white and dope black, nothing else. Dens-UI's tokens are
+   remapped here, so every component wears it without edits.
+   ========================================================================== */
+
+:root {
+  --bone: #eeebe3; /* putih tulang */
+  --ink: #0f0f0e; /* dope black */
+  --ink-soft: #66635c; /* ink mixed into bone, 5:1 on bone */
+
+  --background: var(--bone);
+  --foreground: var(--ink);
+  --surface: #f3f1eb;
+  --card: #f7f5f0;
+  --card-foreground: var(--ink);
+  --popover: #f7f5f0;
+  --popover-foreground: var(--ink);
+
+  --brand: var(--ink);
+  --brand-foreground: var(--bone);
+  --primary: var(--ink);
+  --primary-foreground: var(--bone);
+
+  --secondary: #e4e0d6;
+  --secondary-foreground: var(--ink);
+  --muted: #e4e0d6;
+  --muted-foreground: var(--ink-soft);
+  --accent: #e7e3da;
+  --accent-foreground: var(--ink);
+
+  /* no third colour: the accent roles fall back to ink */
+  --highlight: var(--ink);
+  --highlight-foreground: var(--bone);
+  --soft: #e4e0d6;
+  --soft-foreground: var(--ink);
+
+  --border: #dcd7cb;
+  --input: #cfc9bc;
+  --ring: var(--ink);
+
+  --elevation-panel: 0 1px 2px rgb(15 15 14 / 0.05), 0 10px 28px -14px rgb(15 15 14 / 0.18);
+  --elevation-raised: 0 2px 6px rgb(15 15 14 / 0.06), 0 18px 40px -16px rgb(15 15 14 / 0.28);
+
+  --pad: clamp(20px, 4.6vw, 88px);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@theme inline {
+  --font-sans: "LINE Seed JP", "Hiragino Sans", "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
+}
+
+html,
+body {
+  height: 100%;
+}
+body {
+  overflow: hidden;
+}
+::selection {
+  background: var(--ink);
+  color: var(--bone);
+}
+body.idle {
+  cursor: none;
+}
+
+/* ---------- the wall ---------- */
+
+.wall {
+  height: 100svh;
+  padding: var(--pad);
+  padding-top: max(var(--pad), env(safe-area-inset-top));
+  padding-bottom: max(var(--pad), env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr auto;
+  column-gap: clamp(24px, 4vw, 72px);
+}
+
+/* ---------- clock ---------- */
+
+.clock {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(10px, 1.4vw, 28px);
+}
+.time {
+  font-weight: 800;
+  font-size: clamp(6.5rem, 22vw, 30rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  /* pull the box up so the cap top sits on the padding line */
+  margin-top: -0.04em;
+  margin-bottom: -0.2em;
+  white-space: nowrap;
+}
+.time .sep {
+  display: inline-block;
+  transform: translateY(-0.07em);
+}
+.side {
+  display: grid;
+  align-content: start;
+  gap: clamp(6px, 0.6vw, 12px);
+  font-size: clamp(0.95rem, 1.45vw, 1.75rem);
+  line-height: 1.2;
+}
+.secs {
+  font-weight: 700;
+  font-size: 1.6em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  margin-top: -0.135em;
+}
+.date {
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+/* ---------- lyric ---------- */
+
+.lyric {
+  grid-row: 3;
+  grid-column: 1;
+  align-self: end;
+  max-width: 22em;
+  /* --fit shrinks long lines so they never reach the clock (set in lyric.tsx) */
+  font-size: calc(clamp(2rem, 5vw, 6rem) * var(--fit, 1));
+  min-height: 2.6em;
+  display: grid;
+  align-content: end;
+}
+.line {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  word-break: auto-phrase;
+  line-break: strict;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.next {
+  margin: 0.55em 0 0;
+  font-size: 0.42em;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+  min-height: 1.4em;
+}
+.lyric[data-mode="title"] .line {
+  font-weight: 400;
+}
+.lyric[data-mode="prompt"] .line {
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+/* one authored moment: each new line rises out of a soft blur */
+.lyric .enter {
+  animation: rise 460ms var(--ease-out) both;
+}
+.lyric .next.enter {
+  animation-delay: 60ms;
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translateY(0.2em);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+/* ---------- deck: playlist button, video, player ---------- */
+
+.deck {
+  grid-row: 3;
+  grid-column: 2;
+  align-self: end;
+  width: clamp(356px, 22vw, 440px);
+  display: grid;
+  gap: 12px;
+}
+.deck-controls {
+  transition: opacity 600ms var(--ease-out);
+}
+/* Dens-UI's mini player drops Previous on phones to give the title room;
+   chill-bg wants all three transport keys everywhere */
+.deck [data-slot="music-player"] [aria-label="Previous track"] {
+  display: inline-flex;
+}
+/* the wallpaper stays quiet: controls fade while music plays and the cursor rests */
+body.idle.playing .deck-controls:not(:focus-within) {
+  opacity: 0;
+}
+
+@media (max-width: 760px) {
+  .wall {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto auto;
+    row-gap: 24px;
+  }
+  .clock {
+    flex-direction: column;
+    gap: 20px;
+  }
+  .time {
+    font-size: 25vw;
+  }
+  .side {
+    grid-auto-flow: column;
+    justify-content: start;
+    align-items: baseline;
+    gap: 14px;
+    font-size: 1rem;
+  }
+  .secs {
+    margin-top: 0;
+  }
+  .deck {
+    grid-row: 3;
+    grid-column: 1;
+    width: 100%;
+  }
+  .lyric {
+    grid-row: 4;
+    font-size: calc(clamp(1.9rem, 9vw, 2.6rem) * var(--fit, 1));
+  }
+  .next {
+    font-size: 0.5em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lyric .enter {
+    animation: fade 300ms linear both;
+  }
+  @keyframes fade {
+    from {
+      opacity: 0;
+    }
+  }
+}
