@@ -9,7 +9,7 @@ type Found = { lines: Line[]; title?: string; artist?: string }
 const LEAD = 0.15 // show a line a hair early; reading lags hearing
 
 /* the synced lyric for a video, retried when LRCLIB is busy or offline */
-function useLyrics(videoId?: string) {
+export function useLyrics(videoId?: string) {
   const [found, setFound] = React.useState<{ id?: string; data: Found | null }>({ data: null })
   React.useEffect(() => {
     if (!videoId) return

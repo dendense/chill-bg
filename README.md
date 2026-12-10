@@ -2,7 +2,8 @@
 
 A still desktop background: a large clock and the lyric of the song that is playing, on bone white. A public YouTube playlist plays on shuffle, and the lyric follows the song line by line.
 
-- Bone white `#EEEBE3` and dope black `#0F0F0E`, nothing else
+- Bone white `#EEEBE3` and dope black `#0F0F0E`, nothing else. Dark mode swaps them
+- A glyph matrix behind it all: a dot field (three.js shader) that breathes on the beat of the song
 - Type: [LINE Seed JP](https://fonts.google.com/specimen/LINE+Seed+JP) for the clock, Japanese and Latin alike
 - Synced lyrics from [LRCLIB](https://lrclib.net)
 - UI from [Dens-UI](https://github.com/dendense/dens-ui): `MusicPlayer` (mini), `MusicPlaylist`, `Button` and `Input`, with Dens-UI's tokens remapped to the two colours above
@@ -26,9 +27,14 @@ The プレイリスト button above the video and the Dens-UI mini player under 
 | `Space` | Play / pause |
 | `←` / `→` | Previous song (or the start of this one after 3 s) / next song |
 | `L` | Open the playlist (`Esc` closes it) |
+| `D` | Dark mode on/off (also the switch above the video; the choice is remembered) |
 | `[` / `]` | Shift this song's lyrics 0.25 s earlier / later (remembered in this browser) |
 | Double-click | Full screen |
 | `?v=<videoId>` | Start with that song |
+
+## The beat
+
+The video plays in a cross-origin YouTube iframe, so the page cannot hear the audio. The beat comes from the lyric instead: sung lines tend to start on a beat, so `src/beat.ts` fits a regular grid (66–150 BPM) to the LRCLIB timestamps and keeps it only when the lines line up well enough. The dots swell into each beat and exhale after it, as a ripple that spreads from the video. Songs without synced lyrics, and paused music, get a slow six-second breath. With reduced motion the field stays still.
 
 ## How the lyrics work
 
@@ -86,6 +92,8 @@ The components are copied from Dens-UI as source (its shadcn-style ownership mod
 | `src/app.tsx` | The wall: clock, lyric, deck (playlist button, video, player), keys, idle fade |
 | `src/clock.tsx` | The clock and date |
 | `src/lyric.tsx` | The lyric view: sync to the playhead, title card, fit-to-space |
+| `src/beat.ts` | Tempo and beat phase from lyric timestamps |
+| `src/glyph-matrix.tsx` | The breathing dot field (three.js) |
 | `src/playlist-panel.tsx` | The playlist panel: search, 歌詞あり filter, `MusicPlaylist` |
 | `src/video-panel.tsx` | The slot the YouTube iframe plays in |
 | `src/playlist.ts` | The playlist as Dens-UI tracks (tidied names, thumbnails) |

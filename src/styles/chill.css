@@ -50,6 +50,49 @@
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
+/* dark: the same two colours, swapped. Dope black ground, bone type. */
+.dark {
+  --background: var(--ink);
+  --foreground: var(--bone);
+  --surface: #151513;
+  --card: #1a1917;
+  --card-foreground: var(--bone);
+  --popover: #1a1917;
+  --popover-foreground: var(--bone);
+
+  --brand: var(--bone);
+  --brand-foreground: var(--ink);
+  --primary: var(--bone);
+  --primary-foreground: var(--ink);
+
+  --secondary: #272623;
+  --secondary-foreground: var(--bone);
+  --muted: #272623;
+  --muted-foreground: #9c988f; /* bone mixed into ink, 6.5:1 on ink */
+  --accent: #24231f;
+  --accent-foreground: var(--bone);
+
+  --highlight: var(--bone);
+  --highlight-foreground: var(--ink);
+  --soft: #2b2a26;
+  --soft-foreground: var(--bone);
+
+  --border: #2b2a27;
+  --input: #3b3a35;
+  --ring: var(--bone);
+
+  --elevation-panel: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -16px rgb(0 0 0 / 0.7);
+  --elevation-raised: 0 2px 6px rgb(0 0 0 / 0.5), 0 20px 44px -16px rgb(0 0 0 / 0.8);
+  color-scheme: dark;
+}
+
+/* the theme switch cross-fades the ground instead of snapping */
+body {
+  transition:
+    background-color 500ms var(--ease-out),
+    color 500ms var(--ease-out);
+}
+
 @theme inline {
   --font-sans: "LINE Seed JP", "Hiragino Sans", "Noto Sans JP", ui-sans-serif, system-ui, sans-serif;
 }
@@ -62,16 +105,36 @@ body {
   overflow: hidden;
 }
 ::selection {
-  background: var(--ink);
-  color: var(--bone);
+  background: var(--foreground);
+  color: var(--background);
 }
 body.idle {
   cursor: none;
 }
 
+/* ---------- the glyph matrix (behind everything) ---------- */
+
+.glyph-matrix {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+}
+.glyph-matrix canvas {
+  display: block;
+}
+
+/* the switch thumb takes the ground colour when on, so it reads on an ink
+   track (light) and on a bone track (dark) alike */
+[data-slot="switch"][data-state="checked"] [data-slot="switch-thumb"] {
+  background: var(--background);
+}
+
 /* ---------- the wall ---------- */
 
 .wall {
+  position: relative;
+  z-index: 1;
   height: 100svh;
   padding: var(--pad);
   padding-top: max(var(--pad), env(safe-area-inset-top));
@@ -120,7 +183,7 @@ body.idle {
   margin-top: -0.135em;
 }
 .date {
-  color: var(--ink-soft);
+  color: var(--muted-foreground);
   white-space: nowrap;
 }
 
@@ -152,7 +215,7 @@ body.idle {
   font-size: 0.42em;
   font-weight: 400;
   line-height: 1.4;
-  color: var(--ink-soft);
+  color: var(--muted-foreground);
   word-break: auto-phrase;
   overflow-wrap: anywhere;
   min-height: 1.4em;
@@ -162,7 +225,7 @@ body.idle {
 }
 .lyric[data-mode="prompt"] .line {
   font-weight: 400;
-  color: var(--ink-soft);
+  color: var(--muted-foreground);
 }
 
 /* one authored moment: each new line rises out of a soft blur */
