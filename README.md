@@ -1,0 +1,79 @@
+# chill-bg
+
+A still desktop background: a large clock and the lyric of the song that is playing, on bone white. A public YouTube playlist plays on shuffle, and the lyric follows the song line by line.
+
+- Bone white `#EEEBE3` and dope black `#0F0F0E`, nothing else
+- Type: [LINE Seed JP](https://fonts.google.com/specimen/LINE+Seed+JP) for the clock, Japanese and Latin alike
+- Synced lyrics from [LRCLIB](https://lrclib.net)
+
+## Run it
+
+```bash
+npm install
+npm run dev
+```
+
+Open `http://localhost:5181`. Browsers block sound until you interact, so the first time the page says クリックで再生 (click to play). `npm run build` writes a static site to `dist/`.
+
+To use it as a wallpaper, point a web-wallpaper app at the built page or the dev URL. Plash on macOS and Lively Wallpaper on Windows both work.
+
+The buttons above the video (previous, play/pause, next, プレイリスト) fade out while music plays and the cursor rests, and come back when you move the mouse or tab to them. The playlist sheet lists every song with search; songs marked 歌詞 have synced lyrics, and picking one plays it now.
+
+| Input | Does |
+| --- | --- |
+| Click | Start playback (first time only) |
+| `Space` | Play / pause |
+| `←` / `→` | Previous song (or the start of this one after 3 s) / next song |
+| `L` | Open the playlist (`Esc` closes it) |
+| `[` / `]` | Shift this song's lyrics 0.25 s earlier / later (remembered in this browser) |
+| Double-click | Full screen |
+| `?v=<videoId>` | Start with that song |
+
+## How the lyrics work
+
+1. `scripts/fetch-playlist.mjs` reads the public playlist and writes `src/playlist.json` (`[videoId, title, artist, seconds]` rows). The IFrame API only loads the first 200 videos of a list, so the page shuffles its own copy.
+2. `scripts/match-lyrics.mjs` looks each song up on LRCLIB and writes `src/lyrics-index.json`, which maps a video id to an LRCLIB id. It accepts a match only when the duration is within 5 s of the video and the title agrees, because wrong lyrics are worse than none.
+3. When a song plays, the page fetches that LRCLIB entry and shows the line being sung, with the next line underneath. Before the first line, in instrumental breaks, and for songs with no match, it shows the title and artist.
+
+Only ids are stored in this repo. The lyric text comes from LRCLIB at play time.
+
+```bash
+npm run playlist             # refresh the playlist (default: the one below)
+npm run playlist -- PLxxxx   # another public playlist
+npm run lyrics               # match songs not in the index yet
+npm run lyrics -- --retry    # also retry songs marked as no match
+```
+
+LRCLIB limits requests per IP address. The matcher waits when it is told to and leaves a song unchecked rather than marking it as having no lyrics. Run it again to pick those up. While it runs, the page may also be rate-limited; it retries on its own.
+
+### Fixing a song
+
+YouTube titles are messy, so some songs match nothing or match a poor entry, for example a romanised version with a translation. Fix them in `scripts/lyrics-overrides.json`, then run `npm run lyrics`:
+
+```json
+{
+  "kSEHtstWmFA": { "lrclib": 12345 },
+  "NgCDH633NBo": { "lrclib": 0 },
+  "vhXzzkPpjJw": { "offset": -1.5 }
+}
+```
+
+`lrclib` forces an LRCLIB entry (find ids at `https://lrclib.net/api/search?q=...`), `0` hides lyrics for that video, and `offset` shifts every line in seconds (positive = later). This is useful for music videos with a longer intro than the album track.
+
+## The video
+
+YouTube's terms ask that the player stays visible and at least 200 × 200 px, so the video sits in the bottom-right corner (under the clock on phones) and never hides. Do not move it off-screen.
+
+## Files
+
+| File | What it does |
+| --- | --- |
+| `index.html` | The page: clock, lyric, video slot |
+| `src/main.js` | Clock, lyric view, sync loop, keys |
+| `src/youtube.js` | IFrame API engine: shuffle, previous/next, play a picked song, skip videos that refuse to embed |
+| `src/playlist-panel.js` | The playlist sheet: search, current song, pick to play |
+| `src/lyrics.js` | LRCLIB fetch, LRC parsing, offsets |
+| `src/names.js` | Tidies YouTube titles and artist names |
+| `src/style.css` | Tokens, layout, the one lyric animation |
+
+Default playlist: [Recomended Deep Music](https://www.youtube.com/playlist?list=PLV6oQHOzWjQZTG_vwJ2kwAEY8OPDbU8C8).

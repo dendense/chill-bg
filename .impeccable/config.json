@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "index.html"
+        ],
+        "createdAt": "2026-12-09T18:29:43.459Z",
+        "reason": "user brief pins 'putih tulang' (bone white) + dope black palette for chill-bg"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "src/style.css"
+        ],
+        "createdAt": "2026-12-09T18:29:43.472Z",
+        "reason": "user brief pins 'putih tulang' (bone white) + dope black palette for chill-bg"
+      }
+    ]
+  }
+}

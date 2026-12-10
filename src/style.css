@@ -1,0 +1,428 @@
+:root {
+  --bone: #EEEBE3;      /* putih tulang */
+  --ink: #0F0F0E;       /* dope black */
+  --ink-soft: #66635C;  /* ink mixed into bone: the next line, the date (5:1 on bone) */
+  --pad: clamp(20px, 4.6vw, 88px);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bone);
+  color: var(--ink);
+  font-family: "LINE Seed JP", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+::selection { background: var(--ink); color: var(--bone); }
+
+body.idle { cursor: none; }
+
+.wall {
+  height: 100svh;
+  padding: var(--pad);
+  padding-top: max(var(--pad), env(safe-area-inset-top));
+  padding-bottom: max(var(--pad), env(safe-area-inset-bottom));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr auto;
+  column-gap: clamp(24px, 4vw, 72px);
+}
+
+/* ---------- clock ---------- */
+
+.clock {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: flex-start;
+  gap: clamp(10px, 1.4vw, 28px);
+}
+
+.time {
+  font-weight: 800;
+  font-size: clamp(6.5rem, 22vw, 30rem);
+  line-height: 1;
+  letter-spacing: -0.04em;
+  /* LINE Seed JP digits are tabular already; this keeps it explicit */
+  font-variant-numeric: tabular-nums;
+  /* pull the box up so the cap top sits on the padding line */
+  margin-top: -0.04em;
+  margin-bottom: -0.2em;
+  white-space: nowrap;
+}
+.time .sep {
+  display: inline-block;
+  transform: translateY(-0.07em);
+}
+
+.side {
+  display: grid;
+  align-content: start;
+  gap: clamp(6px, 0.6vw, 12px);
+  font-size: clamp(0.95rem, 1.45vw, 1.75rem);
+  line-height: 1.2;
+}
+
+.secs {
+  font-weight: 700;
+  font-size: 1.6em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  margin-top: -0.135em;
+}
+
+.date {
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+/* ---------- lyric ---------- */
+
+.lyric {
+  grid-row: 3;
+  grid-column: 1;
+  align-self: end;
+  max-width: 22em;
+  /* --fit shrinks long lines so they never reach the clock (set in main.js) */
+  font-size: calc(clamp(2rem, 5vw, 6rem) * var(--fit, 1));
+  min-height: 2.6em;
+  display: grid;
+  align-content: end;
+}
+
+.line {
+  margin: 0;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: -0.01em;
+  word-break: auto-phrase;
+  line-break: strict;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.next {
+  margin: 0.55em 0 0;
+  font-size: 0.42em;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  word-break: auto-phrase;
+  overflow-wrap: anywhere;
+  min-height: 1.4em;
+}
+
+/* the title card (intro, gaps, songs without lyrics) sits quieter than a sung line */
+.lyric[data-mode="title"] .line { font-weight: 400; }
+.lyric[data-mode="prompt"] .line { font-weight: 400; color: var(--ink-soft); }
+
+/* one authored moment: each new line rises out of a soft blur */
+.lyric.enter .line,
+.lyric.enter .next {
+  animation: rise 460ms var(--ease-out) both;
+}
+.lyric.enter .next { animation-delay: 60ms; }
+
+@keyframes rise {
+  from { opacity: 0; filter: blur(8px); transform: translateY(0.2em); }
+  to   { opacity: 1; filter: blur(0);   transform: none; }
+}
+
+/* ---------- deck: controls over the video ---------- */
+
+.deck {
+  grid-row: 3;
+  grid-column: 2;
+  align-self: end;
+  width: clamp(356px, 21vw, 440px);
+  display: grid;
+  gap: 14px;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: opacity 600ms var(--ease-out);
+}
+/* the wallpaper stays quiet: controls fade with the cursor, return on any move or focus */
+body.idle.playing .controls:not(:focus-within) { opacity: 0; }
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+button svg { display: block; fill: currentColor; }
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}
+
+.key {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  transition: background-color 160ms ease, color 160ms ease, transform 160ms var(--ease-out);
+}
+.key svg { width: 20px; height: 20px; }
+.key:hover { background: var(--ink); color: var(--bone); }
+.key:active { transform: scale(0.94); }
+
+.key-main {
+  width: 52px;
+  height: 52px;
+  background: var(--ink);
+  color: var(--bone);
+}
+.key-main svg { width: 22px; height: 22px; }
+.key-main:hover { background: #2A2926; }
+.key-main .i-pause { display: none; }
+body.playing .key-main .i-play { display: none; }
+body.playing .key-main .i-pause { display: block; }
+
+.list-toggle {
+  margin-left: auto;
+  height: 44px;
+  padding: 0 16px 0 13px;
+  border-radius: 22px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.list-toggle svg { width: 18px; height: 18px; }
+.list-toggle:hover { background: var(--ink); color: var(--bone); }
+
+/* ---------- video ---------- */
+
+.video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  min-height: 200px;
+  background: var(--ink);
+  border-radius: 6px;
+  overflow: hidden;
+  box-shadow: 0 14px 30px -18px rgb(15 15 14 / 0.55);
+}
+.video iframe,
+.video #player {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+/* ---------- phones ---------- */
+
+@media (max-width: 760px) {
+  .wall {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto auto;
+    row-gap: 28px;
+  }
+  .clock { flex-direction: column; gap: 20px; }
+  .time { font-size: 25vw; }
+  .side {
+    grid-auto-flow: column;
+    justify-content: start;
+    align-items: baseline;
+    gap: 14px;
+    font-size: 1rem;
+  }
+  .secs { margin-top: 0; }
+  .deck {
+    grid-row: 3;
+    grid-column: 1;
+    width: 100%;
+  }
+  .video {
+    height: 200px;
+    aspect-ratio: auto;
+  }
+  .sheet { width: 100vw; max-width: none; }
+  .lyric {
+    grid-row: 4;
+    font-size: calc(clamp(1.9rem, 9vw, 2.6rem) * var(--fit, 1));
+  }
+  .next { font-size: 0.5em; }
+}
+
+/* ---------- playlist sheet ---------- */
+
+.sheet {
+  /* the dialog's default centring is replaced by a full-height sheet on the right */
+  position: fixed;
+  inset: 0 0 0 auto;
+  margin: 0;
+  width: min(460px, 100vw);
+  max-width: none;
+  height: 100svh;
+  max-height: none;
+  padding: 0;
+  border: 0;
+  background: var(--bone);
+  color: var(--ink);
+  box-shadow: -24px 0 48px -32px rgb(15 15 14 / 0.6);
+  display: none;
+  grid-template-rows: auto auto minmax(0, 1fr);
+}
+.sheet[open] {
+  display: grid;
+  animation: slide-in 360ms var(--ease-out);
+}
+.sheet::backdrop {
+  background: rgb(15 15 14 / 0.18);
+  animation: fade 360ms var(--ease-out);
+}
+@keyframes slide-in { from { transform: translateX(100%); } }
+@keyframes fade { from { opacity: 0; } }
+
+.sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 28px 24px 18px 28px;
+}
+.sheet-head h2 {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+.sheet-count {
+  margin: 6px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+}
+.close {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  flex: none;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+.close svg { width: 20px; height: 20px; fill: none; }
+.close:hover { background: var(--ink); color: var(--bone); }
+
+.search {
+  margin: 0 24px 12px 28px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 23px;
+  box-shadow: inset 0 0 0 1.5px var(--ink);
+}
+.search svg { width: 18px; height: 18px; flex: none; fill: none; }
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.9375rem;
+  color: var(--ink);
+  caret-color: var(--ink);
+}
+.search input::placeholder { color: var(--ink-soft); }
+.search input:focus-visible { outline: none; }
+.search:focus-within { box-shadow: inset 0 0 0 2.5px var(--ink); }
+.search input::-webkit-search-cancel-button { display: none; }
+
+.tracks {
+  list-style: none;
+  margin: 0;
+  padding: 4px 12px 32px 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--ink-soft) transparent;
+}
+
+.track {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 3.2em minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 4px 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  text-align: left;
+  transition: background-color 120ms ease;
+}
+.track:hover { background: rgb(15 15 14 / 0.06); }
+.track .n {
+  color: var(--ink-soft);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.track .names { min-width: 0; }
+.track .t,
+.track .a {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.track .t { font-weight: 700; font-size: 0.9375rem; }
+.track .a { color: var(--ink-soft); font-size: 0.8125rem; margin-top: 2px; }
+.track .tag {
+  font-size: 0.6875rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--ink-soft);
+  color: var(--ink-soft);
+}
+
+.track[aria-current="true"] { background: var(--ink); color: var(--bone); }
+.track[aria-current="true"] .n,
+.track[aria-current="true"] .a { color: #B9B5AC; }
+.track[aria-current="true"] .tag { color: #B9B5AC; box-shadow: inset 0 0 0 1px #B9B5AC; }
+
+.empty {
+  margin: 0;
+  padding: 24px 28px;
+  color: var(--ink-soft);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet[open], .sheet::backdrop { animation: none; }
+  .lyric.enter .line,
+  .lyric.enter .next { animation: fade 300ms linear both; }
+  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
+}
