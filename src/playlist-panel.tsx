@@ -4,10 +4,25 @@ import { SearchIcon, XIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
 import { Input, InputGroup } from "@/components/ui/input"
-import { MusicPlaylist, useMusicPlayer } from "@/components/ui/music-player"
+import { MusicPlayerContext, MusicPlaylist, useMusicPlayer, type Track } from "@/components/ui/music-player"
 import { hasLyrics } from "./playlist"
 
 const fold = (s: string) => s.normalize("NFKC").toLowerCase()
+
+/*
+ * The player state changes with the playhead several times a second; the list
+ * only needs to know which song is current and whether it plays. Re-rendering
+ * 1000+ rows on every tick costs ~100 ms each time, so the rows get a context
+ * that changes only when those do, behind a memo.
+ */
+const Rows = React.memo(function Rows({ filter }: { filter?: (t: Track, i: number) => boolean }) {
+  return <MusicPlaylist filter={filter} />
+})
+function useSlowPlayer() {
+  const p = useMusicPlayer()
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  return React.useMemo(() => p, [p.tracks, p.index, p.playing, p.loading, p.error, p.duration])
+}
 
 /*
  * The playlist, out of sight until asked for: Dens-UI's MusicPlaylist in a
@@ -25,7 +40,7 @@ export function PlaylistPanel({
   title: string
   returnFocus: React.RefObject<HTMLButtonElement | null>
 }) {
-  const p = useMusicPlayer()
+  const p = useSlowPlayer()
   const panel = React.useRef<HTMLElement>(null)
   const list = React.useRef<HTMLDivElement>(null)
   const [query, setQuery] = React.useState("")
@@ -34,23 +49,32 @@ export function PlaylistPanel({
   const haystack = React.useMemo(() => p.tracks.map((t) => fold(`${t.title} ${t.artist}`)), [p.tracks])
   const withLyrics = React.useMemo(() => p.tracks.map((t) => hasLyrics(t.id)), [p.tracks])
   const lyricCount = React.useMemo(() => withLyrics.filter(Boolean).length, [withLyrics])
-  const keep = (i: number) => (!q || haystack[i].includes(q)) && (!onlyLyrics || withLyrics[i])
+  const keep = React.useCallback(
+    (i: number) => (!q || haystack[i].includes(q)) && (!onlyLyrics || withLyrics[i]),
+    [q, onlyLyrics, haystack, withLyrics]
+  )
+  const filter = React.useMemo(() => (q || onlyLyrics ? (_: Track, i: number) => keep(i) : undefined), [q, onlyLyrics, keep])
   const matches = React.useMemo(
-    () => (q || onlyLyrics ? p.tracks.reduce((n, _, i) => n + (keep(i) ? 1 : 0), 0) : p.tracks.length),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [q, onlyLyrics, haystack, withLyrics, p.tracks]
+    () => (filter ? p.tracks.reduce((n, _, i) => n + (keep(i) ? 1 : 0), 0) : p.tracks.length),
+    [filter, keep, p.tracks]
   )
 
+  // The parent re-renders with the playhead (several times a second) and hands
+  // a new onClose each time. Keep it in a ref so the effect below runs only
+  // when the panel opens or closes; otherwise it would scroll back to the
+  // playing row on every tick and the list could not be scrolled.
+  const onCloseRef = React.useRef(onClose)
+  onCloseRef.current = onClose
   const close = React.useCallback(() => {
-    onClose()
+    onCloseRef.current()
     returnFocus.current?.focus()
-  }, [onClose, returnFocus])
+  }, [returnFocus])
 
   React.useEffect(() => {
     if (!open) return
-    // land on the playing row
+    // land on the playing row, once per opening
     list.current?.querySelector("[aria-current='true']")?.scrollIntoView({ block: "center" })
-    panel.current?.focus()
+    panel.current?.focus({ preventScroll: true })
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") close()
     }
@@ -58,7 +82,7 @@ export function PlaylistPanel({
       const t = e.target as Node
       if (panel.current?.contains(t) || returnFocus.current?.contains(t)) return
       if ((t as Element).closest?.("[data-slot='music-player'], [aria-label='Video']")) return
-      onClose()
+      onCloseRef.current()
     }
     document.addEventListener("keydown", onKey)
     document.addEventListener("pointerdown", onDown)
@@ -66,7 +90,7 @@ export function PlaylistPanel({
       document.removeEventListener("keydown", onKey)
       document.removeEventListener("pointerdown", onDown)
     }
-  }, [open, close, onClose, returnFocus])
+  }, [open, close, returnFocus])
 
   return (
     <section
@@ -133,7 +157,9 @@ export function PlaylistPanel({
         id="playlist-rows"
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2 py-2 [scrollbar-color:var(--input)_transparent] [scrollbar-width:thin]"
       >
-        <MusicPlaylist filter={q || onlyLyrics ? (_, i) => keep(i) : undefined} />
+        <MusicPlayerContext.Provider value={p}>
+          <Rows filter={filter} />
+        </MusicPlayerContext.Provider>
         {matches === 0 && (
           <p className="px-3 py-8 text-center text-[13.5px] text-muted-foreground">
             「{query.trim()}」に一致する曲はありません。アーティスト名を元の表記で検索してみてください。
