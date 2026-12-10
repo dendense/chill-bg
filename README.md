@@ -8,6 +8,8 @@ A still desktop background: a large clock and the lyric of the song that is play
 - Synced lyrics from [LRCLIB](https://lrclib.net)
 - UI from [Dens-UI](https://github.com/dendense/dens-ui): `MusicPlayer` (mini), `MusicPlaylist`, `Button` and `Input`, with Dens-UI's tokens remapped to the two colours above
 
+Live: https://dendense.github.io/chill-bg/
+
 ## Run it
 
 ```bash
@@ -15,9 +17,9 @@ npm install
 npm run dev
 ```
 
-Open `http://localhost:5181`. Browsers block sound until you interact, so the first time the page says クリックで再生 (click to play). `npm run build` writes a static site to `dist/`.
+Open `http://localhost:5181`. Browsers block sound until you interact, so the first time the page says クリックで再生 (click to play). `npm run build` writes a static site to `dist/`; every push to `main` deploys it to GitHub Pages (`.github/workflows/deploy.yml`).
 
-To use it as a wallpaper, point a web-wallpaper app at the built page or the dev URL. Plash on macOS and Lively Wallpaper on Windows both work.
+To use it as a wallpaper, point a web-wallpaper app at https://dendense.github.io/chill-bg/, the built page or the dev URL. Plash on macOS and Lively Wallpaper on Windows both work.
 
 The プレイリスト button above the video and the Dens-UI mini player under it (cover, title, scrubber, previous / play-pause / next) fade out while music plays and the cursor rests, and come back when you move the mouse or tab to them. The playlist panel lists every song with search and a 歌詞あり filter for songs with synced lyrics; picking one plays it now.
 
